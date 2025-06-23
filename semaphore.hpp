@@ -1,6 +1,6 @@
 /*
 *   BSD 3-Clause License, see file labled 'LICENSE' for the full License.
-*   Copyright (c) 2024, Peter Ferranti
+*   Copyright (c) 2025, Peter Ferranti
 *   All rights reserved.
 */
 
@@ -11,7 +11,7 @@
 #include <condition_variable>
 #include <functional>
 
-class Semaphore : public NonCopyable {
+class BasicSemaphore : public NonCopyable {
     public:
     typedef std::uint64_t CType;
     typedef std::function<bool(const CType cVal, const CType CInitVal)> WaitFunc;
@@ -53,7 +53,7 @@ class Semaphore : public NonCopyable {
         auto until{std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutInMSec)};
         while(!spin(m_c, m_cInit)) {
             if(m_cv.wait_until(lock, until) == std::cv_status::timeout) {
-                if(!(timeoutLimit -= 1)) {
+                if((timeoutLimit -= 1) == 0) {
                     return true;
                 }
             }
@@ -72,34 +72,33 @@ class Semaphore : public NonCopyable {
     
     void inc() {
         VarLock lock(m_mtx);
-        m_c += 1;
+        ++m_c;
         spinAll();
     }
     
     void dec() {
         VarLock lock(m_mtx);
-        m_c -= 1;
+        --m_c;
         spinAll();
     }
     
     template<bool ignoreState = true>
     void reset() {
-        if constexpr(!ignoreState) {
-            waitForInit();
-        }
-        else {
+        if constexpr(ignoreState) {
             m_c = m_cInit;
         }
-
+        else {
+            waitForInit();
+        }
     }
     
     template<bool ignoreState = true>
     void reset(const CType c) {
-        if constexpr(!ignoreState) {
-            waitForInit();
+        if constexpr(ignoreState) {
+            m_c = (m_cInit = c);
         }
         else {
-            m_c = (m_cInit = c);
+            waitForInit();
         }
     }
 };
