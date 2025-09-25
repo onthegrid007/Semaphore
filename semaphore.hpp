@@ -25,11 +25,11 @@ class BasicSemaphore : public NonCopyable {
     CType m_c;
     
     public:
-    Semaphore(const CType c) :
+    BasicSemaphore(const CType c) :
         m_cInit(c),
         m_c(c) {}
     
-    ~Semaphore() {}
+    ~BasicSemaphore() {}
     
     operator CType() {
         return m_c;
